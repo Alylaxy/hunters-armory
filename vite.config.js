@@ -17,6 +17,11 @@ export default defineConfig({
         tailwindcss(),
     ],
     server: {
+        host: 'hunters-armory.test',
+        origin: 'http://hunters-armory.test:5173',
+        cors: {
+            origin: 'http://hunters-armory.test',
+        },
         watch: {
             ignored: ['**/storage/framework/views/**'],
         },
