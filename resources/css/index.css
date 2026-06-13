@@ -83,19 +83,31 @@ p {
     align-items: center;
     justify-content: center;
     padding: 0;
-    margin-left: 0.25rem;
     border-radius: 8px;
     box-sizing: border-box;
 }
 
-.find-btn {
-    margin-left: 0.5rem;
+.divider {
+    border: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.04);
+    margin: 0.5rem 0;
+}
+
+.icon-btn:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+}
+
+.find-btn:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
 }
 
 .search-list {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
     align-items: flex-start;
     width: 100%;
 }
@@ -112,15 +124,6 @@ p {
     flex-direction: column;
     font-weight: 600;
     font-size: 0.9rem;
-}
-
-.skill-select {
-    margin-top: 0.4rem;
-    padding: 0.45rem 0.6rem;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.02);
-    border: 1px solid rgba(255, 255, 255, 0.04);
-    color: var(--text);
 }
 
 .skill-level {
@@ -172,6 +175,41 @@ footer {
     text-align: right;
 }
 
+/* Estilização do Select Nativo e suas Opções */
+.skill-select:focus,
+.skill-level:focus {
+    outline: none;
+    border-color: var(--accent);
+    /* Dá um brilho azul ao clicar */
+    box-shadow: 0 0 0 2px rgba(79, 179, 255, 0.2);
+}
+
+.skill-select option {
+    background-color: #0f172a;
+    color: var(--text);
+    padding: 10px;
+
+    /* As 4 linhas mágicas para matar o efeito arredondado nativo */
+    margin: 0;
+    border: none !important;
+    outline: none !important;
+    border-radius: 0 !important;
+}
+
+/* Garante que a primeira opção (disabled) fique com cor de texto apagada */
+.skill-select option[disabled] {
+    color: var(--muted);
+}
+
+.skill-select {
+    margin-top: 0.4rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.04);
+    color: var(--text);
+}
+
 /* Responsivo */
 @media (max-width:520px) {
     .card {
@@ -182,35 +220,4 @@ footer {
     h1 {
         font-size: 1.25rem;
     }
-}
-
-/* Tom Select — ajustes mínimos de cores apenas (fundo claro e texto preto)
-     Escopo limitado aos controles criados a partir de selects com a classe .skill-select
-*/
-/* keep same visual as the original .skill-select element */
-background-color: rgba(255, 255, 255, 0.02) !important;
-border: 1px solid rgba(255, 255, 255, 0.04) !important;
-color: var(--text) !important;
-}
-
-.skill-select+.ts-control .ts-placeholder {
-    color: var(--muted) !important;
-}
-
-.skill-select+.ts-control .ts-placeholder {
-    color: var(--muted) !important;
-}
-
-/* dropdown global: apenas cor de fundo e texto */
-.ts-dropdown {
-    background-color: #ffffff !important;
-    color: #000000 !important;
-}
-
-.ts-dropdown .ts-option {
-    color: #000000 !important;
-}
-
-.ts-dropdown .ts-option.ts-selected {
-    background-color: #f8f9fa !important;
 }
