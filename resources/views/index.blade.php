@@ -16,9 +16,9 @@
                                 Habilidade
                                 <select id="skill-select-1" name="skill-select-1" class="skill-select">
                                     <option value="">— selecione —</option>
-                                    <option value="attack_boost">Attack Boost (stub)</option>
-                                    <option value="critical_eye">Critical Eye (stub)</option>
-                                    <option value="agitator">Agitator (stub)</option>
+                                    @foreach ($habilidades as $habilidade)
+                                        <option value="{{ $habilidade->id }}">{{ $habilidade->nome }}</option>
+                                    @endforeach
                                 </select>
                             </label>
 
@@ -39,7 +39,6 @@
                 <button id="find-set" type="submit" class="btn find-btn" aria-label="Encontrar set"
                     title="Encontrar set">Encontrar set</button>
             </form>
-            <!-- Cinco quadrados: cada um contém uma div que será preenchida depois com texto -->
             <div class="squares">
                 <div class="square">
                     <div class="slot" data-slot="1"></div>

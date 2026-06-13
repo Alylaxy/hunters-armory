@@ -16,7 +16,7 @@ return new class extends Migration
             $table->string('nome', 100)->comment('Nome da armadura');
             $table->integer('tipo')->comment('1=Capacete, 2=Peitoral, 3=Braços, 4=Cintura, 5=Perneiras 6=Amuleto');
             $table->integer('rank')->comment('1=Baixo, 2=Alto, 3=Master');
-            $table->integer('defesa', unsigned: true)->comment('Defesa da armadura');
+            $table->integer('defesa', unsigned: true)->nullable()->comment('Defesa da armadura');
 
             // Níveis das habilidades
             $table->integer('nivel_habilidade_1', unsigned: true)->nullable()->comment('Nível da primeira habilidade');

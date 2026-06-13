@@ -2,24 +2,30 @@
 
 namespace Database\Seeders;
 
+use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\DB;
 
 class ConjuntosTableSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
+    private $projecaoConjuntos = [
+        'id' => true,
+        'name' => true,
+    ];
+
     public function run(): void
     {
-        $conjuntos = [
-            ['nome' => 'Essência de Glavenus'],
-            ['nome' => 'Divindade de Alatreon'],
-            ['nome' => 'Poder de Anjanath'],
-            ['nome' => 'Fúria de Rathalos'],
-            ['nome' => 'Resistência de Diablos'],
-        ];
+        $conjuntosArmaduras = Http::get('https://mhw-db.com/armor/sets', [
+            'p' => json_encode($this->projecaoConjuntos)
+        ]);
+        $conjuntos = $conjuntosArmaduras->json();
 
-        DB::table('conjuntos')->insert($conjuntos);
+        foreach ($conjuntos as $itemApi) {
+            $conjunto = [];
+            $conjunto['nome'] = $itemApi['name'];
+            DB::table('conjuntos')->updateOrInsert(['id' => $itemApi['id']], $conjunto);
+        }
+        $this->command->info('Conjuntos importados com sucesso!');
     }
 }

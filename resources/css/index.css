@@ -183,3 +183,34 @@ footer {
         font-size: 1.25rem;
     }
 }
+
+/* Tom Select — ajustes mínimos de cores apenas (fundo claro e texto preto)
+     Escopo limitado aos controles criados a partir de selects com a classe .skill-select
+*/
+/* keep same visual as the original .skill-select element */
+background-color: rgba(255, 255, 255, 0.02) !important;
+border: 1px solid rgba(255, 255, 255, 0.04) !important;
+color: var(--text) !important;
+}
+
+.skill-select+.ts-control .ts-placeholder {
+    color: var(--muted) !important;
+}
+
+.skill-select+.ts-control .ts-placeholder {
+    color: var(--muted) !important;
+}
+
+/* dropdown global: apenas cor de fundo e texto */
+.ts-dropdown {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+}
+
+.ts-dropdown .ts-option {
+    color: #000000 !important;
+}
+
+.ts-dropdown .ts-option.ts-selected {
+    background-color: #f8f9fa !important;
+}

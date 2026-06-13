@@ -15,16 +15,13 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $this->call([
+            HabilidadesTableSeeder::class,
+            ConjuntosTableSeeder::class,
+            BonusConjuntoTableSeeder::class,
+            ArmadurasTableSeeder::class,
+        ]);
 
-        // User::factory()->create([
-        //     'name' => 'Test User',
-        //     'email' => 'test@example.com',
-        // ]);
-
-        $this->call(HabilidadesTableSeeder::class);
-        $this->call(ArmadurasTableSeeder::class);
-        $this->call(ConjuntosTableSeeder::class);
-        $this->call(BonusConjuntoTableSeeder::class);
+        $this->command->info('Database seeded successfully!');
     }
 }

@@ -2,269 +2,99 @@
 
 namespace Database\Seeders;
 
+use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\DB;
 
 class ArmadurasTableSeeder extends Seeder
 {
+    private $projecaoArmaduras = [
+        'id' => true,
+        'name' => true,
+        'type' => true,
+        'rank' => true,
+        'defense' => true,
+        'defense.base' => true,
+        'skills' => true,
+        'armorSet' => true
+    ];
+
+    private $projecaoCharms = [
+        'id' => true,
+        'name' => true,
+        'ranks' => true,
+    ];
+
     /**
      * Run the database seeds.
      */
     public function run(): void
     {
-        $armaduras = [
-            [
-                'nome' => 'Elmo de Glavenus Ácido Alpha +',
-                'tipo' => 1,
-                'rank' => 3,
-                'defesa' => 150,
-                'habilidade_1_id' => 91, //Maximum Might/Poder Máximo
-                'nivel_habilidade_1' => 2,
-                'habilidade_2_id' => 104, //Effluvia Resistance/Resistência a Eflúvia
-                'nivel_habilidade_2' => 2
-            ],
-            [
-                'nome' => 'Peitoral de Glavenus Ácido Alpha +',
-                'tipo' => 2,
-                'rank' => 3,
-                'defesa' => 150,
-                'habilidade_1_id' => 47, //Handicraft/Artesanato
-                'nivel_habilidade_1' => 2,
-                'habilidade_2_id' => 69, //Stamina Surge/Surto de Vigor
-                'nivel_habilidade_2' => 1
-            ],
-            [
-                'nome' => 'Braçadeiras de Glavenus Ácido Alpha +',
-                'tipo' => 3,
-                'rank' => 3,
-                'defesa' => 150,
-                'habilidade_1_id' => 4, //Stun Resistance/Resistência a Atordoamento
-                'nivel_habilidade_1' => 2,
-                'habilidade_2_id' => 47, //Handicraft/Artesanato
-                'nivel_habilidade_2' => 1
-            ],
-            [
-                'nome' => 'Cinturão de Glavenus Ácido Alpha +',
-                'tipo' => 4,
-                'rank' => 3,
-                'defesa' => 150,
-                'habilidade_1_id' => 47, //Handicraft/Artesanato
-                'nivel_habilidade_1' => 2,
-                'habilidade_2_id' => 8, //Iron Skin/Pele de Ferro
-                'nivel_habilidade_2' => 2
-            ],
-            [
-                'nome' => 'Grevas de Glavenus Ácido Alpha +',
-                'tipo' => 5,
-                'rank' => 3,
-                'defesa' => 150,
-                'habilidade_1_id' => 91, //Maximum Might/Poder Máximo
-                'nivel_habilidade_1' => 2,
-                'habilidade_2_id' => 69, //Stamina Surge/Surto de Vigor
-                'nivel_habilidade_2' => 1
-            ],
-            [
-                'nome' => 'Elmo de Glavenus Ácido Beta +',
-                'tipo' => 1,
-                'rank' => 3,
-                'defesa' => 150,
-                'habilidade_1_id' => 91, //Maximum Might/Poder Máximo
-                'nivel_habilidade_1' => 1,
-                'habilidade_2_id' => 104, //Effluvia Resistance/Resistência a Eflúvia
-                'nivel_habilidade_2' => 2
-            ],
-            [
-                'nome' => 'Peitoral de Glavenus Ácido Beta +',
-                'tipo' => 2,
-                'rank' => 3,
-                'defesa' => 150,
-                'habilidade_1_id' => 47, //Handicraft/Artesanato
-                'nivel_habilidade_1' => 1,
-                'habilidade_2_id' => 69, //Stamina Surge/Surto de Vigor
-                'nivel_habilidade_2' => 1
-            ],
-            [
-                'nome' => 'Braçadeiras de Glavenus Ácido Beta +',
-                'tipo' => 3,
-                'rank' => 3,
-                'defesa' => 150,
-                'habilidade_1_id' => 4, //Stun Resistance/Resistência a Atordoamento
-                'nivel_habilidade_1' => 2,
-                'habilidade_2_id' => null, //Sem segunda habilidade
-                'nivel_habilidade_2' => null
-            ],
-            [
-                'nome' => 'Cinturão de Glavenus Ácido Beta +',
-                'tipo' => 4,
-                'rank' => 3,
-                'defesa' => 150,
-                'habilidade_1_id' => 47, //Handicraft/Artesanato
-                'nivel_habilidade_1' => 2,
-                'habilidade_2_id' => null, //Sem segunda habilidade
-                'nivel_habilidade_2' => null
-            ],
-            [
-                'nome' => 'Grevas de Glavenus Ácido Beta +',
-                'tipo' => 5,
-                'rank' => 3,
-                'defesa' => 150,
-                'habilidade_1_id' => 91, //Maximum Might/Poder Máximo
-                'nivel_habilidade_1' => 1,
-                'habilidade_2_id' => null, //Sem segunda habilidade
-                'nivel_habilidade_2' => null
-            ],
-            [
-                'nome' => 'Elmo de Alatreon Alpha +',
-                'tipo' => 1,
-                'rank' => 3,
-                'defesa' => 160,
-                'habilidade_1_id' => 59, //Resentment/Indignação
-                'nivel_habilidade_1' => 3,
-                'habilidade_2_id' => 42, //Critical Eye/Olho Crítico
-                'nivel_habilidade_2' => 2
-            ],
-            [
-                'nome' => 'Peitoral de Alatreon Alpha +',
-                'tipo' => 2,
-                'rank' => 3,
-                'defesa' => 160,
-                'habilidade_1_id' => 17, //Health Boost/Reforço de Vida
-                'nivel_habilidade_1' => 3,
-                'habilidade_2_id' => 59, //Resentment/Indignação
-                'nivel_habilidade_2' => 2
-            ],
-            [
-                'nome' => 'Braçadeiras de Alatreon Alpha +',
-                'tipo' => 3,
-                'rank' => 3,
-                'defesa' => 160,
-                'habilidade_1_id' => 15, //Attack Boost/Reforço de Ataque
-                'nivel_habilidade_1' => 3,
-                'habilidade_2_id' => 46, //Power Prolonger/Prolongar de Poder
-                'nivel_habilidade_2' => 3
-            ],
-            [
-                'nome' => 'Cinturão de Alatreon Alpha +',
-                'tipo' => 4,
-                'rank' => 3,
-                'defesa' => 160,
-                'habilidade_1_id' => 15, //Attack Boost/Reforço de Ataque
-                'nivel_habilidade_1' => 4,
-                'habilidade_2_id' => 23, //Dragon Resistance/Resistência a Dragão
-                'nivel_habilidade_2' => 3
-            ],
-            [
-                'nome' => 'Grevas de Alatreon Alpha +',
-                'tipo' => 5,
-                'rank' => 3,
-                'defesa' => 160,
-                'habilidade_1_id' => 16, //Defense Boost/Reforço de Defesa
-                'nivel_habilidade_1' => 3,
-                'habilidade_2_id' => 29, //Dragon Attack/Ataque de Dragão
-                'nivel_habilidade_2' => 4
-            ],
-            [
-                'nome' => 'Elmo de Alatreon Beta +',
-                'tipo' => 1,
-                'rank' => 3,
-                'defesa' => 160,
-                'habilidade_1_id' => 59, //Resentment/Indignação
-                'nivel_habilidade_1' => 3,
-                'habilidade_2_id' => 42, //Critical Eye/Olho Crítico
-                'nivel_habilidade_2' => 1
-            ],
-            [
-                'nome' => 'Peitoral de Alatreon Beta +',
-                'tipo' => 2,
-                'rank' => 3,
-                'defesa' => 160,
-                'habilidade_1_id' => 17, //Health Boost/Reforço de Vida
-                'nivel_habilidade_1' => 3,
-                'habilidade_2_id' => 59, //Resentment/Indignação
-                'nivel_habilidade_2' => 1
-            ],
-            [
-                'nome' => 'Braçadeiras de Alatreon Beta +',
-                'tipo' => 3,
-                'rank' => 3,
-                'defesa' => 160,
-                'habilidade_1_id' => 15, //Attack Boost/Reforço de Ataque
-                'nivel_habilidade_1' => 3,
-                'habilidade_2_id' => null, //Sem segunda habilidade
-                'nivel_habilidade_2' => null
-            ],
-            [
-                'nome' => 'Cinturão de Alatreon Beta +',
-                'tipo' => 4,
-                'rank' => 3,
-                'defesa' => 160,
-                'habilidade_1_id' => 15, //Attack Boost/Reforço de Ataque
-                'nivel_habilidade_1' => 3,
-                'habilidade_2_id' => 23, //Dragon Resistance/Resistência a Dragão
-                'nivel_habilidade_2' => 3
-            ],
-            [
-                'nome' => 'Grevas de Alatreon Beta +',
-                'tipo' => 5,
-                'rank' => 3,
-                'defesa' => 160,
-                'habilidade_1_id' => 16, //Defense Boost/Reforço de Defesa
-                'nivel_habilidade_1' => 3,
-                'habilidade_2_id' => null, //Sem segunda habilidade
-                'nivel_habilidade_2' => null
-            ],
-            [
-                'nome' => 'Elmo de Liga Metálica',
-                'tipo' => 1,
-                'rank' => 1,
-                'defesa' => 8,
-                'habilidade_1_id' => 10, //Windproof/Antivento
-                'nivel_habilidade_1' => 1,
-                'habilidade_2_id' => null, //Sem segunda habilidade
-                'nivel_habilidade_2' => null
-            ],
-            [
-                'nome' => 'Peitoral de Liga Metálica',
-                'tipo' => 2,
-                'rank' => 1,
-                'defesa' => 8,
-                'habilidade_1_id' => 20, //Water Resistance/Resistência à Água
-                'nivel_habilidade_1' => 1,
-                'habilidade_2_id' => null, //Sem segunda habilidade
-                'nivel_habilidade_2' => null
-            ],
-            [
-                'nome' => 'Braçadeiras de Liga Metálica',
-                'tipo' => 3,
-                'rank' => 1,
-                'defesa' => 8,
-                'habilidade_1_id' => 16, //Defense Boost/Reforço de Defesa
-                'nivel_habilidade_1' => 1,
-                'habilidade_2_id' => null, //Sem segunda habilidade
-                'nivel_habilidade_2' => null
-            ],
-            [
-                'nome' => 'Cinturão de Liga Metálica',
-                'tipo' => 4,
-                'rank' => 1,
-                'defesa' => 8,
-                'habilidade_1_id' => 1, //Poison Resistance/Resistência a Veneno
-                'nivel_habilidade_1' => 1,
-                'habilidade_2_id' => null, //Sem Segunda habilidade
-                'nivel_habilidade_2' => null
-            ],
-            [
-                'nome' => 'Grevas de Liga Metálica',
-                'tipo' => 5,
-                'rank' => 1,
-                'defesa' => 8,
-                'habilidade_1_id' => 79, //Speed Sharpening/Afiação Rápida
-                'nivel_habilidade_1' => 1,
-                'habilidade_2_id' => null, //Sem segunda habilidade
-                'nivel_habilidade_2' => null
-            ],
-        ];
+        $responseArmor = Http::get('https://mhw-db.com/armor', [
+            'p' => json_encode($this->projecaoArmaduras)
+        ]);
+        $responseCharm = Http::get('https://mhw-db.com/charms', [
+            'p' => json_encode($this->projecaoCharms)
+        ]);
+        $armaduras = $responseArmor->json();
+        $charms = $responseCharm->json();
 
-        DB::table('armaduras')->insert($armaduras);
+        foreach ($armaduras as $itemApi) {
+            $tipo = match ($itemApi['type']) {
+                'head' => 1,
+                'chest' => 2,
+                'gloves' => 3,
+                'waist' => 4,
+                'legs' => 5,
+                default => null,
+            };
+            $rank = match ($itemApi['rank']) {
+                'low' => 1,
+                'high' => 2,
+                'master' => 3,
+                default => null,
+            };
+            $armadura = [];
+            $armadura['nome'] = $itemApi['name'];
+            $armadura['tipo'] = $tipo;
+            $armadura['rank'] = $rank;
+            $armadura['defesa'] = $itemApi['defense']['base'] ?? null;
+            $armadura['nivel_habilidade_1'] = $itemApi['skills'][0]['level'] ?? null;
+            $armadura['nivel_habilidade_2'] = $itemApi['skills'][1]['level'] ?? null;
+            $armadura['habilidade_1_id'] = $itemApi['skills'][0]['skill'] ?? null;
+            $armadura['habilidade_2_id'] = $itemApi['skills'][1]['skill'] ?? null;
+            $armadura['conjunto_id'] = $itemApi['armorSet']['id'] ?? null;
+            DB::table('armaduras')->updateOrInsert(['id' => $itemApi['id']], $armadura);
+        }
+
+        foreach ($charms as $itemApi) {
+            $rankMaximo = end($itemApi['ranks']);
+
+            if (!$rankMaximo) {
+                continue;
+            }
+
+            $rank = match (true) {
+                $rankMaximo['rarity'] <= 4 => 1,
+                $rankMaximo['rarity'] <= 8 => 2,
+                $rankMaximo['rarity'] <= 12 => 3,
+                default => null,
+            };
+            $charm = [];
+            $charm['nome'] = $itemApi['name'];
+            $charm['tipo'] = 6; // Tipo 6 para Amuletos
+            $charm['rank'] = $rank;
+            $charm['defesa'] = null; // Amuletos não têm defesa
+            $charm['nivel_habilidade_1'] = $rankMaximo['skills'][0]['level'] ?? null;
+            $charm['nivel_habilidade_2'] = $rankMaximo['skills'][1]['level'] ?? null;
+            $charm['habilidade_1_id'] = $rankMaximo['skills'][0]['skill'] ?? null;
+            $charm['habilidade_2_id'] = $rankMaximo['skills'][1]['skill'] ?? null;
+            $charm['conjunto_id'] = null; // Amuletos não têm conjunto
+
+            DB::table('armaduras')->updateOrInsert(['id' => $itemApi['id'] + 10000], $charm); // Offset de 10000 para evitar colisão de IDs com armaduras normais
+        }
+
+        $this->command->info('Armaduras e Amuletos importados com sucesso!');
     }
 }
