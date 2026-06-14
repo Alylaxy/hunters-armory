@@ -8,6 +8,6 @@ class BuilderController extends Controller
 {
     public function index()
     {
-        return view('index', compact('habilidades'));
+        return view('index');
     }
 }
