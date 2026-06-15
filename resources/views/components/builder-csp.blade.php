@@ -8,11 +8,14 @@ new class extends Component {
     public $habilidadesDisponiveis = [];
     public $restricoes = [];
 
+    // Novas variáveis para controlar a tela de resultados
+    public $buildEncontrada = null;
+    public $mensagemErro = '';
+
     public function mount()
     {
         $this->habilidadesDisponiveis = Habilidade::orderBy('nome')->get();
-        $this->rank = 1;
-        $this->adicionarRestricao(); // Já começa com uma linha vazia
+        $this->adicionarRestricao();
     }
 
     public function adicionarRestricao()
@@ -22,18 +25,11 @@ new class extends Component {
 
     public function removerRestricao($index)
     {
-        // Remove a linha clicada e reorganiza os índices
         unset($this->restricoes[$index]);
         $this->restricoes = array_values($this->restricoes);
     }
 
-    public function limparRestricoes()
-    {
-        unset($this->restricoes);
-        $this->restricoes = [];
-        $this->adicionarRestricao();
-    }
-
+    // O Laravel injeta o Motor automaticamente aqui
     public function buscarBuild(MotorCspService $motorCsp)
     {
         $this->mensagemErro = '';
@@ -44,16 +40,17 @@ new class extends Component {
         });
 
         if (empty($restricoesValidas)) {
-            $this->mensagemErro = 'Adicione e selecione pelo menos uma habilidade para buscar o set.';
+            $this->mensagemErro = 'Selecione pelo menos uma habilidade para buscar.';
             return;
         }
 
+        // 2. Passe a variável $this->rank como o segundo parâmetro para o motor!
         $resultado = $motorCsp->calcular($restricoesValidas);
 
         if ($resultado['sucesso']) {
             $this->buildEncontrada = $resultado['equipamentos'];
         } else {
-            $this->mensagemErro = 'Nenhum set de armadura consegue atender a essa combinação de habilidades.';
+            $this->mensagemErro = 'Nenhum conjunto de armadura consegue atingir essa combinação exata.';
         }
     }
 }; ?>
@@ -131,5 +128,58 @@ new class extends Component {
     <div style="margin-top: 2rem; background: #000; padding: 1rem; border-radius: 8px;">
         <h3 style="color: #ff4f4f; margin-bottom: 1rem;">Raio-X do Array:</h3>
         @dump($restricoes)
+    </div>
+    <div class="results-area" style="margin-top: 2rem;">
+
+        @if (!empty($mensagemErro))
+            <div class="error-alert">
+                {{ $mensagemErro }}
+            </div>
+        @endif
+
+        @if (!empty($buildEncontrada))
+            <h3 class="results-title">Equipamento Recomendado</h3>
+
+            <div class="equipment-grid text-only">
+                @php
+                    // Mapeamento limpo, apenas com os rótulos de texto
+                    $mapaSlots = [
+                        'cabeca' => 'Capacete',
+                        'peito' => 'Peitoral',
+                        'bracos' => 'Braços',
+                        'cintura' => 'Cintura',
+                        'pernas' => 'Pernas',
+                        'amuleto' => 'Amuleto',
+                    ];
+                @endphp
+
+                @foreach ($mapaSlots as $key => $label)
+                    @php $peca = $buildEncontrada[$key] ?? null; @endphp
+
+                    <div class="equipment-card {{ $peca ? 'filled' : 'empty' }}">
+                        <div class="equipment-info">
+                            <span class="equipment-slot">{{ $label }}</span>
+                            @if ($peca)
+                                <h4 class="equipment-name">{{ $peca['nome'] }}</h4>
+                            @else
+                                <span class="equipment-none">Espaço Livre</span>
+                            @endif
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        @else
+            <div class="empty-state text-center" style="opacity: 0.5; padding: 2rem 0;">
+                <p>Adicione as habilidades desejadas acima e clique em "Encontrar set" para ver a mágica acontecer.</p>
+                <div class="squares" style="justify-content: center; transform: scale(0.8);">
+                    <div class="square"></div>
+                    <div class="square"></div>
+                    <div class="square"></div>
+                    <div class="square"></div>
+                    <div class="square"></div>
+                    <div class="square"></div>
+                </div>
+            </div>
+        @endif
     </div>
 </div>

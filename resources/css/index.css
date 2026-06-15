@@ -210,6 +210,63 @@ footer {
     color: var(--text);
 }
 
+.equipment-card {
+    display: flex;
+    flex-direction: column;
+    /* Organiza o texto verticalmente */
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.04);
+    border-left: 3px solid rgba(255, 255, 255, 0.1);
+    /* Filete lateral sutil */
+    border-radius: 6px;
+    padding: 1rem 1.2rem;
+    transition: transform 0.2s, border-color 0.2s, background 0.2s;
+}
+
+.equipment-card.filled {
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.2));
+    border-color: rgba(79, 179, 255, 0.1);
+    border-left: 3px solid var(--accent);
+    /* Filete aceso com a cor principal do seu tema */
+}
+
+.equipment-card.filled:hover {
+    transform: translateY(-3px);
+    border-color: rgba(79, 179, 255, 0.3);
+}
+
+.equipment-info {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* Deixei o slot um pouco mais espaçado para dar um ar mais sofisticado */
+.equipment-slot {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 0.3rem;
+}
+
+.equipment-name {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.equipment-none {
+    font-size: 0.9rem;
+    color: var(--muted);
+    font-style: italic;
+}
+
 /* Responsivo */
 @media (max-width:520px) {
     .card {
