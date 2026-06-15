@@ -3,14 +3,16 @@
 use Livewire\Component;
 use App\Models\Habilidade;
 use App\Services\MotorCspService;
+use App\Models\Conjunto;
+use App\Models\BonusConjunto;
 
 new class extends Component {
     public $habilidadesDisponiveis = [];
     public $restricoes = [];
-
-    // Novas variáveis para controlar a tela de resultados
+    public $rank = 1;
     public $buildEncontrada = null;
     public $mensagemErro = '';
+    public $bonusAtivos = [];
 
     public function mount()
     {
@@ -29,7 +31,6 @@ new class extends Component {
         $this->restricoes = array_values($this->restricoes);
     }
 
-    // O Laravel injeta o Motor automaticamente aqui
     public function buscarBuild(MotorCspService $motorCsp)
     {
         $this->mensagemErro = '';
@@ -44,13 +45,92 @@ new class extends Component {
             return;
         }
 
-        // 2. Passe a variável $this->rank como o segundo parâmetro para o motor!
-        $resultado = $motorCsp->calcular($restricoesValidas);
+        // Agitator(52) => Agitator Secret(154)
+        $mapaSecrets = [
+            47 => 155,
+            48 => 152,
+            51 => 144,
+            52 => 154,
+            54 => 174,
+            61 => 145,
+            74 => 153,
+            77 => 139,
+            84 => 142,
+            89 => 140,
+            106 => 162,
+        ];
+
+        $restricoesFinais = [];
+        foreach ($restricoesValidas as $restricao) {
+            $restricoesFinais[] = $restricao;
+
+            $habId = $restricao['habilidade_id'];
+            $nivelDesejado = $restricao['nivel_desejado'];
+
+            $habDb = $this->habilidadesDisponiveis->firstWhere('id', $habId);
+
+            if ($habDb && $nivelDesejado > $habDb->max_lvl) {
+                if (isset($mapaSecrets[$habId])) {
+                    $restricoesFinais[] = [
+                        'habilidade_id' => $mapaSecrets[$habId],
+                        'nivel_desejado' => 1,
+                    ];
+                }
+            }
+        }
+
+        $resultado = $motorCsp->calcular($restricoesFinais, $this->rank);
 
         if ($resultado['sucesso']) {
             $this->buildEncontrada = $resultado['equipamentos'];
+            $this->calcularBonusAtivos();
         } else {
             $this->mensagemErro = 'Nenhum conjunto de armadura consegue atingir essa combinação exata.';
+        }
+    }
+    public function calcularBonusAtivos()
+    {
+        $this->bonusAtivos = [];
+        $contagem = [];
+
+        foreach ($this->buildEncontrada as $peca) {
+            if (!empty($peca['conjunto_id'])) {
+                $cId = $peca['conjunto_id'];
+                $contagem[$cId] = ($contagem[$cId] ?? 0) + 1;
+            }
+        }
+
+        if (empty($contagem)) {
+            return;
+        }
+
+        $regras = BonusConjunto::whereIn('conjunto_id', array_keys($contagem))->get();
+
+        foreach ($contagem as $conjuntoId => $qtdEquipada) {
+            $conjunto = Conjunto::find($conjuntoId);
+            $nomeConjunto = $conjunto ? $conjunto->nome : 'Conjunto';
+
+            $habilidadesDespertadas = [];
+
+            foreach ($regras->where('conjunto_id', $conjuntoId) as $regra) {
+                if ($qtdEquipada >= $regra->quantidade_pecas) {
+                    $hab = $this->habilidadesDisponiveis->firstWhere('id', $regra->habilidade_id);
+                    if ($hab) {
+                        $habilidadesDespertadas[] = [
+                            'nome' => $hab->nome,
+                            'req_pecas' => $regra->quantidade_pecas,
+                        ];
+                    }
+                }
+            }
+
+            if (!empty($habilidadesDespertadas)) {
+                $this->bonusAtivos[] = [
+                    'nome_conjunto' => $nomeConjunto,
+                    'qtd_equipada' => $qtdEquipada,
+                    'habilidades' => $habilidadesDespertadas,
+                ];
+            }
         }
     }
 }; ?>
@@ -138,48 +218,101 @@ new class extends Component {
         @endif
 
         @if (!empty($buildEncontrada))
+
             <h3 class="results-title">Equipamento Recomendado</h3>
 
-            <div class="equipment-grid text-only">
-                @php
-                    // Mapeamento limpo, apenas com os rótulos de texto
-                    $mapaSlots = [
-                        'cabeca' => 'Capacete',
-                        'peito' => 'Peitoral',
-                        'bracos' => 'Braços',
-                        'cintura' => 'Cintura',
-                        'pernas' => 'Pernas',
-                        'amuleto' => 'Amuleto',
-                    ];
-                @endphp
-
-                @foreach ($mapaSlots as $key => $label)
-                    @php $peca = $buildEncontrada[$key] ?? null; @endphp
-
-                    <div class="equipment-card {{ $peca ? 'filled' : 'empty' }}">
-                        <div class="equipment-info">
-                            <span class="equipment-slot">{{ $label }}</span>
-                            @if ($peca)
-                                <h4 class="equipment-name">{{ $peca['nome'] }}</h4>
-                            @else
-                                <span class="equipment-none">Espaço Livre</span>
-                            @endif
-                        </div>
+            @if (!empty($bonusAtivos))
+                <div class="set-bonus-panel">
+                    <div class="set-bonus-header">
+                        <span style="font-size: 1.2rem; line-height: 1;">✨</span>
+                        <span class="set-bonus-title-text">Bônus de Conjunto Ativos</span>
                     </div>
-                @endforeach
-            </div>
-        @else
-            <div class="empty-state text-center" style="opacity: 0.5; padding: 2rem 0;">
-                <p>Adicione as habilidades desejadas acima e clique em "Encontrar set" para ver a mágica acontecer.</p>
-                <div class="squares" style="justify-content: center; transform: scale(0.8);">
-                    <div class="square"></div>
-                    <div class="square"></div>
-                    <div class="square"></div>
-                    <div class="square"></div>
-                    <div class="square"></div>
-                    <div class="square"></div>
+
+                    <div class="set-bonus-list">
+                        @foreach ($bonusAtivos as $bonus)
+                            <div class="set-bonus-item">
+                                <div class="set-bonus-info">
+                                    <span class="set-bonus-name">{{ $bonus['nome_conjunto'] }}</span>
+                                    <span class="set-bonus-count">({{ $bonus['qtd_equipada'] }} peças equipadas)</span>
+                                </div>
+                                <div class="set-bonus-skills">
+                                    @foreach ($bonus['habilidades'] as $hab)
+                                        <span class="set-bonus-badge">
+                                            {{ $hab['nome'] }}
+                                            <span class="req-pieces">[{{ $hab['req_pecas'] }}]</span>
+                                        </span>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
                 </div>
-            </div>
+            @endif
+
+            <div class="equipment-grid text-only">
+
+                <div class="equipment-grid text-only">
+                    @php
+                        $mapaSlots = [
+                            'cabeca' => 'Capacete',
+                            'peito' => 'Peitoral',
+                            'bracos' => 'Braços',
+                            'cintura' => 'Cintura',
+                            'pernas' => 'Pernas',
+                            'amuleto' => 'Amuleto',
+                        ];
+                    @endphp
+
+                    @foreach ($mapaSlots as $key => $label)
+                        @php $peca = $buildEncontrada[$key] ?? null; @endphp
+
+                        <div class="equipment-card {{ $peca ? 'filled' : 'empty' }}">
+                            <div class="equipment-info">
+                                <span class="equipment-slot">{{ $label }}</span>
+
+                                @if ($peca)
+                                    <h4 class="equipment-name">{{ $peca['nome'] }}</h4>
+
+                                    <div class="equipment-skills">
+                                        @php
+                                            $hab1 = $habilidadesDisponiveis->firstWhere('id', $peca['habilidade_1_id']);
+                                            $hab2 = $habilidadesDisponiveis->firstWhere('id', $peca['habilidade_2_id']);
+                                        @endphp
+
+                                        @if ($hab1 && $peca['nivel_habilidade_1'] > 0)
+                                            <span class="skill-badge">
+                                                {{ $hab1->nome }} <span
+                                                    class="skill-points">+{{ $peca['nivel_habilidade_1'] }}</span>
+                                            </span>
+                                        @endif
+
+                                        @if ($hab2 && $peca['nivel_habilidade_2'] > 0)
+                                            <span class="skill-badge">
+                                                {{ $hab2->nome }} <span
+                                                    class="skill-points">+{{ $peca['nivel_habilidade_2'] }}</span>
+                                            </span>
+                                        @endif
+                                    </div>
+                                @else
+                                    <span class="equipment-none">Espaço Livre</span>
+                                @endif
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @else
+                <div class="empty-state text-center" style="opacity: 0.5; padding: 2rem 0;">
+                    <p>Adicione as habilidades desejadas acima e clique em "Encontrar set" para ver a mágica acontecer.
+                    </p>
+                    <div class="squares" style="justify-content: center; transform: scale(0.8);">
+                        <div class="square"></div>
+                        <div class="square"></div>
+                        <div class="square"></div>
+                        <div class="square"></div>
+                        <div class="square"></div>
+                        <div class="square"></div>
+                    </div>
+                </div>
         @endif
     </div>
 </div>

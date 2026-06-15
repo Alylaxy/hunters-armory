@@ -175,12 +175,10 @@ footer {
     text-align: right;
 }
 
-/* Estilização do Select Nativo e suas Opções */
 .skill-select:focus,
 .skill-level:focus {
     outline: none;
     border-color: var(--accent);
-    /* Dá um brilho azul ao clicar */
     box-shadow: 0 0 0 2px rgba(79, 179, 255, 0.2);
 }
 
@@ -189,14 +187,12 @@ footer {
     color: var(--text);
     padding: 10px;
 
-    /* As 4 linhas mágicas para matar o efeito arredondado nativo */
     margin: 0;
     border: none !important;
     outline: none !important;
     border-radius: 0 !important;
 }
 
-/* Garante que a primeira opção (disabled) fique com cor de texto apagada */
 .skill-select option[disabled] {
     color: var(--muted);
 }
@@ -213,12 +209,10 @@ footer {
 .equipment-card {
     display: flex;
     flex-direction: column;
-    /* Organiza o texto verticalmente */
     justify-content: center;
     background: rgba(255, 255, 255, 0.02);
     border: 1px solid rgba(255, 255, 255, 0.04);
     border-left: 3px solid rgba(255, 255, 255, 0.1);
-    /* Filete lateral sutil */
     border-radius: 6px;
     padding: 1rem 1.2rem;
     transition: transform 0.2s, border-color 0.2s, background 0.2s;
@@ -228,7 +222,6 @@ footer {
     background: linear-gradient(145deg, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.2));
     border-color: rgba(79, 179, 255, 0.1);
     border-left: 3px solid var(--accent);
-    /* Filete aceso com a cor principal do seu tema */
 }
 
 .equipment-card.filled:hover {
@@ -242,7 +235,6 @@ footer {
     overflow: hidden;
 }
 
-/* Deixei o slot um pouco mais espaçado para dar um ar mais sofisticado */
 .equipment-slot {
     font-size: 0.7rem;
     text-transform: uppercase;
@@ -265,6 +257,110 @@ footer {
     font-size: 0.9rem;
     color: var(--muted);
     font-style: italic;
+}
+
+.equipment-skills {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin-top: 0.4rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    padding-top: 0.4rem;
+}
+
+.skill-badge {
+    font-size: 0.75rem;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.skill-points {
+    font-weight: 700;
+    color: var(--accent);
+    background: rgba(255, 255, 255, 0.05);
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+}
+
+.set-bonus-panel {
+    background: linear-gradient(135deg, rgba(79, 179, 255, 0.1) 0%, rgba(0, 0, 0, 0.2) 100%);
+    border: 1px solid rgba(79, 179, 255, 0.2);
+    border-radius: 8px;
+    padding: 1rem 1.2rem;
+    margin-bottom: 1.5rem;
+}
+
+.set-bonus-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.8rem;
+    border-bottom: 1px dashed rgba(79, 179, 255, 0.2);
+    padding-bottom: 0.5rem;
+}
+
+.set-bonus-title-text {
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--accent);
+}
+
+.set-bonus-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+}
+
+.set-bonus-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.set-bonus-info {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+}
+
+.set-bonus-name {
+    font-weight: 700;
+    color: var(--text);
+    font-size: 1.05rem;
+}
+
+.set-bonus-count {
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-style: italic;
+}
+
+.set-bonus-skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.set-bonus-badge {
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #ffd700;
+    font-size: 0.8rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.req-pieces {
+    opacity: 0.6;
+    font-size: 0.7rem;
 }
 
 /* Responsivo */
