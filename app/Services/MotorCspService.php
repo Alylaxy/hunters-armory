@@ -65,7 +65,7 @@ class MotorCspService
         foreach ($restricoes as $restricao) {
             $habId = $restricao['habilidade_id'];
 
-            // Descobre a pontuação máxima nativa que cada slot oferece para esta habilidade
+            // descobre a pontuação máxima nativa que cada slot oferece para esta habilidade
             foreach ($nomesSlots as $slot) {
                 $maxPotencialSlot[$slot][$habId] = 0;
                 foreach ($dominios[$slot] as $peca) {
@@ -87,9 +87,9 @@ class MotorCspService
             : ['sucesso' => false, 'equipamentos' => []];
     }
 
-    private function forwardChecking(array $buildAtual, array $tiposRestantes, array $restricoes, array $maxPotencialSlot, array $regrasBonus): bool
+    private function forwardChecking(array $buildAtual, array $tiposRestantes, array $restricoes, array $maxPotencialSlot, array $regrasBonus, array $pontosAtuais): bool
     {
-        // 1. Mapeia a contagem de peças por conjunto já equipadas nesta ramificação
+        // mapeia a contagem de peças já equipadas
         $pecasPorConjunto = [];
         foreach ($buildAtual as $peca) {
             if ($peca['id'] !== null && !empty($peca['conjunto_id'])) {
@@ -99,28 +99,12 @@ class MotorCspService
         }
         $slotsRestantes = count($tiposRestantes);
 
-        // 2. Calcula os pontos nativos acumulados até o momento
-        $pontosAtuais = [];
-        foreach ($restricoes as $restricao) {
-            $pontosAtuais[$restricao['habilidade_id']] = 0;
-        }
-
-        foreach ($buildAtual as $peca) {
-            if ($peca['id'] === null) continue;
-
-            $h1 = $peca['habilidade_1_id'];
-            if (isset($pontosAtuais[$h1])) $pontosAtuais[$h1] += $peca['nivel_habilidade_1'];
-
-            $h2 = $peca['habilidade_2_id'];
-            if (isset($pontosAtuais[$h2])) $pontosAtuais[$h2] += $peca['nivel_habilidade_2'];
-        }
-
-        // 3. Avalia o teto matemático real para cada restrição
+        // avalia o teto matemático real para cada restrição
         foreach ($restricoes as $restricao) {
             $habId = $restricao['habilidade_id'];
             $nivelDesejado = $restricao['nivel_desejado'];
 
-            // Soma o potencial máximo nativo das gavetas não abertas
+            // soma o potencial máximo nativo das gavetas não abertas
             $potencialRestante = 0;
             foreach ($tiposRestantes as $slot) {
                 $potencialRestante += $maxPotencialSlot[$slot][$habId] ?? 0;
@@ -138,11 +122,11 @@ class MotorCspService
                 }
             }
 
-            // O limite superior que a ramificação consegue entregar
+            // limite superior que a ramificação consegue entregar
             $esperancaMaxima = $pontosAtuais[$habId] + $potencialRestante + $bonusConjuntoViavel;
 
             if ($esperancaMaxima < $nivelDesejado) {
-                return false; // Inviável.
+                return false; // inviavel
             }
         }
 
@@ -151,21 +135,51 @@ class MotorCspService
 
     private function backtrack(array $buildAtual, array $tiposRestantes, array $restricoes, array $dominios, array $regrasBonus, array $maxPotencialSlot)
     {
-        // Executa o look ahead dinâmico
-        if (!$this->forwardChecking($buildAtual, $tiposRestantes, $restricoes, $maxPotencialSlot, $regrasBonus)) {
+        // calcula soma de abilidades acumulados (uma vez por nó)
+        $pontosAtuais = [];
+        foreach ($restricoes as $r) $pontosAtuais[$r['habilidade_id']] = 0;
+
+        foreach ($buildAtual as $peca) {
+            if ($peca['id'] === null) continue;
+
+            $h1 = $peca['habilidade_1_id'];
+            if (isset($pontosAtuais[$h1])) $pontosAtuais[$h1] += $peca['nivel_habilidade_1'];
+
+            $h2 = $peca['habilidade_2_id'];
+            if (isset($pontosAtuais[$h2])) $pontosAtuais[$h2] += $peca['nivel_habilidade_2'];
+        }
+
+        // early extizinho
+        if ($this->verificarMetasAtingidas($pontosAtuais, $restricoes)) {
+            foreach ($tiposRestantes as $slotPendente) {
+                $buildAtual[$slotPendente] = [
+                    'id' => null,
+                    'nome' => 'Espaço Livre',
+                    'conjunto_id' => null,
+                    'habilidade_1_id' => null,
+                    'nivel_habilidade_1' => 0,
+                    'habilidade_2_id' => null,
+                    'nivel_habilidade_2' => 0,
+                ];
+            }
+            return $buildAtual;
+        }
+
+        // forward checking
+        if (!$this->forwardChecking($buildAtual, $tiposRestantes, $restricoes, $maxPotencialSlot, $regrasBonus, $pontosAtuais)) {
             return null;
         }
 
         if (empty($tiposRestantes)) {
-            if ($this->validaBuild($buildAtual, $restricoes, $regrasBonus)) {
-                return $buildAtual;
-            }
+            if ($this->validaBuild($buildAtual, $restricoes, $regrasBonus)) return $buildAtual;
             return null;
         }
 
         $tipoAtual = array_shift($tiposRestantes);
 
-        foreach ($dominios[$tipoAtual] as $peca) {
+        $dominioFiltrado = $this->filtrarDominio($dominios[$tipoAtual], $pontosAtuais, $restricoes, $regrasBonus);
+
+        foreach ($dominioFiltrado as $peca) {
             $buildAtual[$tipoAtual] = $peca;
 
             $resultado = $this->backtrack($buildAtual, $tiposRestantes, $restricoes, $dominios, $regrasBonus, $maxPotencialSlot);
@@ -188,7 +202,7 @@ class MotorCspService
         $contagemConjuntos = [];
 
         foreach ($build as $peca) {
-            if (!$peca['id']) continue; // Pula slot vazio
+            if (!$peca['id']) continue; // pula slot vazio
 
             $idHab1 = $peca['habilidade_1_id'];
             if (isset($pontosAcumulados[$idHab1])) {
@@ -265,10 +279,99 @@ class MotorCspService
             $tamanhoA = count($dominios[$slotA]);
             $tamanhoB = count($dominios[$slotB]);
 
-            // Ordem crescente
+            // ordem crescente
             return $tamanhoA <=> $tamanhoB;
         });
 
         return $nomesSlots;
+    }
+
+    private function verificarMetasAtingidas(array $pontosAtuais, array $restricoes): bool
+    {
+        foreach ($restricoes as $restricao) {
+            $idDesejado = $restricao['habilidade_id'];
+            $nivelDesejado = $restricao['nivel_desejado'];
+
+            if ($pontosAtuais[$idDesejado] < $nivelDesejado) {
+                return false; // ainda falta ponto para o constraint
+            }
+        }
+
+        return true; // constraints satisfeitos
+    }
+
+    private function filtrarDominio(array $dominio, array $pontosAtuais, array $restricoes, array $regrasBonus): array
+    {
+        $dominioFiltrado = [];
+
+        foreach ($dominio as $peca) {
+
+            if ($peca['id'] === null) {
+                $dominioFiltrado[] = $peca;
+                continue;
+            }
+
+            $utilidade = 0;
+            $overcap = 0;
+            $fazParteDoSet = false;
+
+            // checa se pertence a um Bônus de Conjunto vital
+            if ($peca['conjunto_id']) {
+                foreach ($regrasBonus as $cId => $regras) {
+                    if ($cId == $peca['conjunto_id']) {
+                        $fazParteDoSet = true;
+                        break;
+                    }
+                }
+            }
+
+            $h1 = $peca['habilidade_1_id'];
+            if ($h1 && isset($pontosAtuais[$h1])) {
+                $meta = 0;
+                foreach ($restricoes as $r) {
+                    if ($r['habilidade_id'] == $h1) $meta = $r['nivel_desejado'];
+                }
+
+                $faltam = max(0, $meta - $pontosAtuais[$h1]);
+                if ($faltam > 0) {
+                    $utilidade++;
+                    if ($peca['nivel_habilidade_1'] > $faltam) {
+                        $overcap += ($peca['nivel_habilidade_1'] - $faltam);
+                    }
+                } else {
+                    $overcap += $peca['nivel_habilidade_1']; // pontos redundantes
+                }
+            }
+
+            $h2 = $peca['habilidade_2_id'];
+            if ($h2 && isset($pontosAtuais[$h2])) {
+                $meta = 0;
+                foreach ($restricoes as $r) {
+                    if ($r['habilidade_id'] == $h2) $meta = $r['nivel_desejado'];
+                }
+
+                $faltam = max(0, $meta - $pontosAtuais[$h2]);
+                if ($faltam > 0) {
+                    $utilidade++;
+                    if ($peca['nivel_habilidade_2'] > $faltam) {
+                        $overcap += ($peca['nivel_habilidade_2'] - $faltam);
+                    }
+                } else {
+                    $overcap += $peca['nivel_habilidade_2'];
+                }
+            }
+
+            if ($utilidade == 0 && !$fazParteDoSet) {
+                continue;
+            }
+
+            if (!$fazParteDoSet && $overcap > 1) {
+                continue;
+            }
+
+            $dominioFiltrado[] = $peca; // peça aprovada
+        }
+
+        return $dominioFiltrado;
     }
 }
