@@ -363,6 +363,37 @@ footer {
     font-size: 0.7rem;
 }
 
+/* --- Spinner de Carregamento --- */
+.spinner-container {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.spinner {
+    width: 1.2rem;
+    height: 1.2rem;
+    border: 3px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    border-top-color: #fff;
+    /* Cor do topo que vai girar */
+    animation: spin 1s ease-in-out infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Opcional: Efeito de botão desabilitado para deixar mais claro */
+.find-btn:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+    background: rgba(79, 179, 255, 0.5);
+    /* Se o seu botão for azul, deixa ele mais apagado */
+}
+
 /* Responsivo */
 @media (max-width:520px) {
     .card {

@@ -9,7 +9,7 @@ use App\Models\BonusConjunto;
 new class extends Component {
     public $habilidadesDisponiveis = [];
     public $restricoes = [];
-    public $rank = 1;
+    public $rank = '';
     public $buildEncontrada = null;
     public $mensagemErro = '';
     public $bonusAtivos = [];
@@ -35,6 +35,10 @@ new class extends Component {
     {
         $this->mensagemErro = '';
         $this->buildEncontrada = null;
+
+        if (empty($this->rank)) {
+            $this->rank = 3;
+        }
 
         $restricoesValidas = array_filter($this->restricoes, function ($restricao) {
             return !empty($restricao['habilidade_id']);
@@ -141,6 +145,7 @@ new class extends Component {
             <div>
                 <label for="rank-select" class="field-label">Rank</label>
                 <select wire:model="rank" class="skill-select" id="rank-select">
+                    <option value="" {{-- Gambiarrinha --}} disabled selected>—Selecione—</option>
                     <option value="1">Low</option>
                     <option value="2">High</option>
                     <option value="3">Master</option>
@@ -154,7 +159,7 @@ new class extends Component {
                             Habilidade
                             <select wire:model.live="restricoes.{{ $index }}.habilidade_id" class="skill-select"
                                 style="min-width: 200px;">
-                                <option value="">— selecione —</option>
+                                <option value="" disabled selected>— selecione —</option>
                                 @foreach ($habilidadesDisponiveis as $habilidade)
                                     <option value="{{ $habilidade->id }}">{{ $habilidade->nome }}</option>
                                 @endforeach
@@ -173,7 +178,6 @@ new class extends Component {
 
                         <label class="field-label">
                             Nível
-
                             <input wire:model="restricoes.{{ $index }}.nivel_desejado" type="number"
                                 min="1" max="{{ $limite }}" step="1" class="skill-level">
                         </label>
@@ -201,14 +205,16 @@ new class extends Component {
 
         <hr class="divider">
 
-        <button type="submit" class="btn find-btn" aria-label="Encontrar set" title="Encontrar set">
-            Encontrar set
+        <button type="submit" class="btn find-btn" aria-label="Encontrar set" title="Encontrar set"
+            wire:loading.attr="disabled" wire:target="buscarBuild">
+
+            <span wire:loading.remove wire:target="buscarBuild">Encontrar set</span>
+
+            <span wire:loading.inline-flex wire:target="buscarBuild" class="spinner-container">
+                <span class="spinner"></span> Processando...
+            </span>
         </button>
     </form>
-    <div style="margin-top: 2rem; background: #000; padding: 1rem; border-radius: 8px;">
-        <h3 style="color: #ff4f4f; margin-bottom: 1rem;">Raio-X do Array:</h3>
-        @dump($restricoes)
-    </div>
     <div class="results-area" style="margin-top: 2rem;">
 
         @if (!empty($mensagemErro))

@@ -46,6 +46,8 @@ class MotorCspService
             $dominios[$nomeSlot] = $pecasDoBanco;
         }
 
+        $dominios = $this->ordenarDominiosPorValores($dominios, $habilidadesDesejadasIds, $conjuntosValidosIds);
+
         $todosBonus = BonusConjunto::all();
         $regrasBonus = [];
         foreach ($todosBonus as $bonus) {
@@ -57,16 +59,103 @@ class MotorCspService
         }
 
         $nomesSlots = array_keys($tiposSlots);
+        $nomesSlots = $this->otimizaOrdemDeBusca($nomesSlots, $dominios);
+        $maxPotencialSlot = [];
 
-        $buildEncontrada = $this->backtrack([], $nomesSlots, $restricoes, $dominios, $regrasBonus);
+        foreach ($restricoes as $restricao) {
+            $habId = $restricao['habilidade_id'];
+
+            // Descobre a pontuação máxima nativa que cada slot oferece para esta habilidade
+            foreach ($nomesSlots as $slot) {
+                $maxPotencialSlot[$slot][$habId] = 0;
+                foreach ($dominios[$slot] as $peca) {
+                    if ($peca['id'] === null) continue;
+
+                    $pts = 0;
+                    if ($peca['habilidade_1_id'] == $habId) $pts += $peca['nivel_habilidade_1'];
+                    if ($peca['habilidade_2_id'] == $habId) $pts += $peca['nivel_habilidade_2'];
+
+                    $maxPotencialSlot[$slot][$habId] = max($maxPotencialSlot[$slot][$habId], $pts);
+                }
+            }
+        }
+
+        $buildEncontrada = $this->backtrack($buildAtual = [], $nomesSlots, $restricoes, $dominios, $regrasBonus, $maxPotencialSlot);
 
         return $buildEncontrada
             ? ['sucesso' => true, 'equipamentos' => $buildEncontrada]
             : ['sucesso' => false, 'equipamentos' => []];
     }
 
-    private function backtrack(array $buildAtual, array $tiposRestantes, array $restricoes, array $dominios, array $regrasBonus)
+    private function forwardChecking(array $buildAtual, array $tiposRestantes, array $restricoes, array $maxPotencialSlot, array $regrasBonus): bool
     {
+        // 1. Mapeia a contagem de peças por conjunto já equipadas nesta ramificação
+        $pecasPorConjunto = [];
+        foreach ($buildAtual as $peca) {
+            if ($peca['id'] !== null && !empty($peca['conjunto_id'])) {
+                $cId = $peca['conjunto_id'];
+                $pecasPorConjunto[$cId] = ($pecasPorConjunto[$cId] ?? 0) + 1;
+            }
+        }
+        $slotsRestantes = count($tiposRestantes);
+
+        // 2. Calcula os pontos nativos acumulados até o momento
+        $pontosAtuais = [];
+        foreach ($restricoes as $restricao) {
+            $pontosAtuais[$restricao['habilidade_id']] = 0;
+        }
+
+        foreach ($buildAtual as $peca) {
+            if ($peca['id'] === null) continue;
+
+            $h1 = $peca['habilidade_1_id'];
+            if (isset($pontosAtuais[$h1])) $pontosAtuais[$h1] += $peca['nivel_habilidade_1'];
+
+            $h2 = $peca['habilidade_2_id'];
+            if (isset($pontosAtuais[$h2])) $pontosAtuais[$h2] += $peca['nivel_habilidade_2'];
+        }
+
+        // 3. Avalia o teto matemático real para cada restrição
+        foreach ($restricoes as $restricao) {
+            $habId = $restricao['habilidade_id'];
+            $nivelDesejado = $restricao['nivel_desejado'];
+
+            // Soma o potencial máximo nativo das gavetas não abertas
+            $potencialRestante = 0;
+            foreach ($tiposRestantes as $slot) {
+                $potencialRestante += $maxPotencialSlot[$slot][$habId] ?? 0;
+            }
+
+            $bonusConjuntoViavel = 0;
+            foreach ($regrasBonus as $conjuntoId => $regrasDoConjunto) {
+                $atuais = $pecasPorConjunto[$conjuntoId] ?? 0;
+                $maxPossivel = $atuais + $slotsRestantes;
+
+                foreach ($regrasDoConjunto as $regra) {
+                    if ($regra['habilidade_id'] == $habId && $maxPossivel >= $regra['quantidade_pecas']) {
+                        $bonusConjuntoViavel = max($bonusConjuntoViavel, $regra['nivel_habilidade']);
+                    }
+                }
+            }
+
+            // O limite superior que a ramificação consegue entregar
+            $esperancaMaxima = $pontosAtuais[$habId] + $potencialRestante + $bonusConjuntoViavel;
+
+            if ($esperancaMaxima < $nivelDesejado) {
+                return false; // Inviável.
+            }
+        }
+
+        return true;
+    }
+
+    private function backtrack(array $buildAtual, array $tiposRestantes, array $restricoes, array $dominios, array $regrasBonus, array $maxPotencialSlot)
+    {
+        // Executa o look ahead dinâmico
+        if (!$this->forwardChecking($buildAtual, $tiposRestantes, $restricoes, $maxPotencialSlot, $regrasBonus)) {
+            return null;
+        }
+
         if (empty($tiposRestantes)) {
             if ($this->validaBuild($buildAtual, $restricoes, $regrasBonus)) {
                 return $buildAtual;
@@ -79,8 +168,7 @@ class MotorCspService
         foreach ($dominios[$tipoAtual] as $peca) {
             $buildAtual[$tipoAtual] = $peca;
 
-            // Repassa para o próximo nível
-            $resultado = $this->backtrack($buildAtual, $tiposRestantes, $restricoes, $dominios, $regrasBonus);
+            $resultado = $this->backtrack($buildAtual, $tiposRestantes, $restricoes, $dominios, $regrasBonus, $maxPotencialSlot);
 
             if ($resultado !== null) {
                 return $resultado;
@@ -143,5 +231,44 @@ class MotorCspService
         }
 
         return true;
+    }
+
+    private function ordenarDominiosPorValores(array $dominios, array $habilidadesDesejadasIds, array $conjuntosValidosIds): array
+    {
+        foreach ($dominios as $slot => &$pecas) {
+            usort($pecas, function ($a, $b) use ($habilidadesDesejadasIds, $conjuntosValidosIds) {
+                $scoreA = 0;
+                $scoreB = 0;
+
+                if ($a['id'] !== null) {
+                    if (in_array($a['habilidade_1_id'], $habilidadesDesejadasIds)) $scoreA += $a['nivel_habilidade_1'] * 2;
+                    if (in_array($a['habilidade_2_id'], $habilidadesDesejadasIds)) $scoreA += $a['nivel_habilidade_2'] * 2;
+                    if (in_array($a['conjunto_id'], $conjuntosValidosIds)) $scoreA += 5;
+                }
+
+                if ($b['id'] !== null) {
+                    if (in_array($b['habilidade_1_id'], $habilidadesDesejadasIds)) $scoreB += $b['nivel_habilidade_1'] * 2;
+                    if (in_array($b['habilidade_2_id'], $habilidadesDesejadasIds)) $scoreB += $b['nivel_habilidade_2'] * 2;
+                    if (in_array($b['conjunto_id'], $conjuntosValidosIds)) $scoreB += 5;
+                }
+
+                return $scoreB <=> $scoreA;
+            });
+        }
+
+        return $dominios;
+    }
+
+    private function otimizaOrdemDeBusca(array $nomesSlots, array $dominios): array
+    {
+        usort($nomesSlots, function ($slotA, $slotB) use ($dominios) {
+            $tamanhoA = count($dominios[$slotA]);
+            $tamanhoB = count($dominios[$slotB]);
+
+            // Ordem crescente
+            return $tamanhoA <=> $tamanhoB;
+        });
+
+        return $nomesSlots;
     }
 }
